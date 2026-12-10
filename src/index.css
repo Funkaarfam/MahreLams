@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+/* shadcn-style theme tokens (used by components/ui/bottom-nav-bar.tsx) */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-ring: var(--ring);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+}
+
+:root {
+  --background: #f3f0eb;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --ring: #111111;
+  --border: rgba(17, 17, 17, 0.08);
+  --primary: #111111;
+  --muted: #efece6;
+  --muted-foreground: #6b6b6b;
+  --sidebar-border: rgba(17, 17, 17, 0.08);
+  color: #111111;
+  background: #f3f0eb;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+/* The silk hero injects a serif body font; keep the whole site on the clean sans stack. */
+html, body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif !important; }
+body { margin: 0; min-width: 320px; background: #f3f0eb; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+::selection { background: #111; color: #f3f0eb; }
+
+/* Soft colour fields behind everything, so the glass has something to blur. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(40rem 40rem at 8% 6%, rgba(255, 214, 186, 0.55), transparent 60%),
+    radial-gradient(36rem 36rem at 95% 22%, rgba(206, 200, 255, 0.45), transparent 60%),
+    radial-gradient(42rem 42rem at 20% 78%, rgba(190, 228, 210, 0.45), transparent 60%),
+    radial-gradient(34rem 34rem at 88% 92%, rgba(255, 226, 200, 0.5), transparent 60%);
+}
+
+@layer components {
+  .glass {
+    background: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 10px 40px rgba(17, 17, 17, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .glass-dark {
+    background: rgba(20, 20, 20, 0.58);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  .panel-dark {
+    background: linear-gradient(160deg, #1d1d1f, #121212);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    border-radius: 9999px; padding: 0.8rem 1.5rem;
+    font-size: 0.875rem; font-weight: 500; letter-spacing: -0.005em; white-space: nowrap;
+    transition: background-color 0.2s, box-shadow 0.2s, transform 0.15s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; pointer-events: none; }
+  .btn-dark { background: #111; color: #fff; box-shadow: 0 6px 20px rgba(17, 17, 17, 0.18); }
+  .btn-dark:hover { background: #2b2b2b; }
+  .btn-glass {
+    background: rgba(255, 255, 255, 0.55); color: #111;
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 6px 20px rgba(17, 17, 17, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .btn-glass:hover { background: rgba(255, 255, 255, 0.8); }
+  .btn-green { background: #25d366; color: #0b2a16; box-shadow: 0 8px 24px rgba(37, 211, 102, 0.28); }
+  .btn-green:hover { background: #2ee073; }
+
+  .chip {
+    border-radius: 9999px; padding: 0.5rem 1rem; font-size: 0.8125rem; font-weight: 500;
+    background: rgba(255, 255, 255, 0.5); border: 1px solid rgba(255, 255, 255, 0.8);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .chip:hover { background: rgba(255, 255, 255, 0.85); }
+  .chip[data-on="true"] { background: #111; color: #fff; border-color: #111; }
+
+  .field {
+    width: 100%; margin-top: 0.4rem; border-radius: 1rem; padding: 0.85rem 1rem; font-size: 0.9rem; outline: none;
+    background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 1px 2px rgba(17, 17, 17, 0.04);
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .field:focus { border-color: #111; background: rgba(255, 255, 255, 0.9); }
+
+  /* Product cards: same ProductCard component, themed through its own variables. */
+  .wah-card {
+    --chatcn-radius-lg: 28px;
+    --chatcn-radius-md: 9999px;
+    --chatcn-radius-sm: 9999px;
+    --chatcn-card: rgba(255, 255, 255, 0.62);
+    --chatcn-shadow-sm: 0 10px 40px rgba(17, 17, 17, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.8);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
+}
+
+.hero-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  animation: hero-drift 22s ease-in-out infinite alternate;
+}
+.hero-bob { animation: hero-bob 7s ease-in-out infinite alternate; }
+@keyframes hero-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(5rem, 3rem, 0) scale(1.15); }
+}
+@keyframes hero-bob {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-blob, .hero-bob { animation: none; }
+}
+
+/* clip so full-bleed elements never add a sideways scrollbar */
+html, body { overflow-x: clip; }
