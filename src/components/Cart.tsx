@@ -25,10 +25,10 @@ export function CartDrawer({ onCheckout }: { onCheckout: () => void }) {
             ) : (<>
               <ul className="flex-1 space-y-4 overflow-y-auto px-6 py-3">{lines.map((l) => (
                 <li key={l.key} className="flex gap-4 rounded-3xl bg-white/60 p-3">
-                  <img src={l.image} alt={l.name} className="h-24 w-20 rounded-2xl object-cover" />
+                  {l.image ? <img src={l.image} alt={l.name} className="h-24 w-20 rounded-2xl object-cover" /> : <div className="grid h-24 w-20 place-items-center rounded-2xl bg-black/5 text-[11px] text-neutral-400">No photo</div>}
                   <div className="flex-1 text-sm">
                     <p className="font-semibold">{l.name}</p>
-                    <p className="text-neutral-500">Size {l.size} · {l.color}</p>
+                    <p className="text-neutral-500">{[l.size && `Size ${l.size}`, l.color].filter(Boolean).join(" · ")}</p>
                     <p>{pkr(l.price)}</p>
                     <div className="mt-2 flex items-center gap-3">
                       <div className="inline-flex items-center rounded-full bg-black/5">
@@ -222,7 +222,7 @@ export function Checkout({ onClose }: { onClose: () => void }) {
                 <img src={l.image} alt={l.name} className="h-20 w-16 shrink-0 rounded-2xl object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{l.name}</p>
-                  <p className="text-xs text-neutral-500">Size {l.size} · {l.color}</p>
+                  <p className="text-xs text-neutral-500">{[l.size && `Size ${l.size}`, l.color].filter(Boolean).join(" · ")}</p>
                   <div className="mt-2 flex items-center gap-2">
                     <div className="inline-flex items-center rounded-full bg-black/5">
                       <button type="button" className="rounded-full p-1.5 transition hover:bg-black/10" onClick={() => setQty(l.key, l.qty - 1)} aria-label="Less"><Minus size={13} /></button>

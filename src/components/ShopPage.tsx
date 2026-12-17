@@ -2,11 +2,13 @@ import * as React from "react"
 import { motion } from "framer-motion"
 import { Search, X } from "lucide-react"
 import type { Product } from "../data/products"
-import { useProducts } from "../lib/store"
+import { useProducts, usePerfumes } from "../lib/store"
+import { goTo } from "../lib/router"
 import { ProductTile } from "./ProductTile"
 
 export function ShopPage({ focusSearch = false }: { focusSearch?: boolean }) {
   const { products: PRODUCTS, loading } = useProducts()
+  const perfumes = usePerfumes().products
   const CATEGORIES = React.useMemo(() => ["All", ...Array.from(new Set(PRODUCTS.map((p) => p.category)))], [PRODUCTS])
   const [q, setQ] = React.useState("")
   const [cat, setCat] = React.useState<string>("All")
@@ -32,6 +34,13 @@ export function ShopPage({ focusSearch = false }: { focusSearch?: boolean }) {
     <section className="mx-auto w-full max-w-7xl px-3 pb-10 pt-24 md:px-5 md:pt-28">
       <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">Shop</h1>
       <p className="mt-3 text-neutral-600">Everything we make, in one place.</p>
+
+      {perfumes.length > 0 && (
+        <button type="button" onClick={() => goTo("perfume-bar")} className="glass mt-6 flex w-full items-center justify-between gap-3 rounded-[1.5rem] px-5 py-4 text-left transition hover:-translate-y-0.5">
+          <span><span className="block font-semibold tracking-tight">Looking for a fragrance?</span><span className="block text-sm text-neutral-600">Visit the perfume bar — {perfumes.length} {perfumes.length === 1 ? "scent" : "scents"}.</span></span>
+          <span aria-hidden className="text-xl">→</span>
+        </button>
+      )}
 
       <div className="glass mt-8 flex items-center gap-3 rounded-full py-2 pl-5 pr-2">
         <Search size={18} className="shrink-0 text-neutral-500" />

@@ -1,7 +1,7 @@
 import * as React from "react"
 import { supabase } from "../../lib/supabase"
-import { Badge, Btn, Card, Page, Stat, Td, Th, countryName, flag, fmtShort, inp, money, statusTone } from "../ui"
-import { Chart, ShareBars } from "../charts"
+import { Badge, Btn, Card, Page, Stat, Td, Th, flag, fmtShort, inp, money, statusTone } from "../ui"
+import { Chart } from "../charts"
 import { useLive, useOrdersChanged } from "../live"
 
 const dayLabel = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })
@@ -28,13 +28,14 @@ export default function Overview() {
   const daily: any[] = data?.daily ?? []
   const labels = daily.map((d) => dayLabel(d.day))
   const aov = t && t.orders ? t.revenue / t.orders : 0
-  const conv = t && t.visitors ? (t.orders / t.visitors) * 100 : 0
 
   return (
-    <Page title="Home" actions={
+    <Page title="Overview" actions={<>
+      <Btn onClick={() => (location.hash = "#/admin/products/new")}>Add clothing</Btn>
+      <Btn v="primary" onClick={() => (location.hash = "#/admin/perfumes/new")}>Add perfume</Btn>
       <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={inp + " !w-auto"} aria-label="Date range">
         <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
-      </select>}>
+      </select></>}>
       {err && <p className="mb-4 rounded-lg bg-[#fed3d1] p-3 text-[13px] text-[var(--cb-down)]">{err} — did you run <code>supabase/schema.sql</code> and add yourself to <code>admins</code>?</p>}
 
       <Card pad={false} className="mb-4">
@@ -50,12 +51,6 @@ export default function Overview() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Total sales over time"><Chart values={daily.map((d) => Number(d.revenue))} labels={labels} format={money} /></Card>
         <Card title="Orders over time"><Chart kind="bar" values={daily.map((d) => d.orders)} labels={labels} format={(n) => `${n} order${n === 1 ? "" : "s"}`} /></Card>
-        <Card title="Visitors over time"><Chart values={daily.map((d) => d.visitors)} labels={labels} format={(n) => `${n} visitors`} color="#2c6ecb" /></Card>
-        <Card title="Conversion"><p className="text-[28px] font-semibold tabular-nums">{conv.toFixed(1)}%</p><p className="mt-1 text-[13px] text-[var(--cb-muted)]">of visitors placed an order in this period.</p>
-          <div className="mt-5"><p className="mb-2 text-[12px] font-medium text-[var(--cb-muted)]">Top visitor countries</p>
-            <ShareBars rows={(data?.countries ?? []).slice(0, 5).map((c: any) => ({ label: <>{flag(c.country)} {countryName(c.country)}</>, value: c.visitors }))} /></div>
-        </Card>
-
         <Card title="Recent orders" pad={false} actions={<a href="#/admin/orders" className="text-[13px] text-[var(--cb-primary-ink)] hover:underline">View all</a>}>
           <div className="mt-3 overflow-x-auto"><table className="w-full"><thead><tr><Th>Order</Th><Th>Customer</Th><Th>Status</Th><Th right>Total</Th></tr></thead><tbody>
             {recent.map((o) => (

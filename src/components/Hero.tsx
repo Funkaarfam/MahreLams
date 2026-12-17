@@ -60,7 +60,19 @@ function BrandAside({ active, pick }: { active: number; pick: (i: number) => voi
 
 export function Hero() {
   return (
-    <section className="mx-3 mt-3 md:mx-5 md:mt-5">
+    <section className="relative mx-3 mt-3 md:mx-5 md:mt-5">
+      <button
+        type="button"
+        aria-label="Go to top"
+        onClick={() => go("top")}
+        className="absolute right-3 top-3 z-30 grid size-20 place-items-center transition-transform hover:scale-[1.03] active:scale-[0.97] md:right-5 md:top-5 md:size-24"
+      >
+        <img
+          src="/brand/nl-monogram.png"
+          alt="MEHRE LAMS monogram"
+          className="h-full w-full object-contain"
+        />
+      </button>
       <SneakerProductHero
         className="rounded-[2rem] md:rounded-[2.5rem]"
         variants={variants}

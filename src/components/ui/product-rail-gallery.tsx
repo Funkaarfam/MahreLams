@@ -36,6 +36,8 @@ export interface ClothingRailHeroLabels {
 }
 
 export interface ClothingRailHeroProps extends React.ComponentProps<"section"> {
+  /** Drop the backdrop so several rails can share one box. */
+  plain?: boolean;
   items: RailGarment[];
   eyebrow?: string;
   heading?: string;
@@ -526,6 +528,7 @@ export function ClothingRailHero({
   eyebrow,
   heading,
   caption,
+  plain,
   action,
   autoplay = false,
   interval = 2600,
@@ -927,7 +930,7 @@ export function ClothingRailHero({
       className={`relative isolate w-full overflow-hidden bg-background text-foreground ${className ?? ""}`}
     >
       <Defs uid={uid} />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{ background: "radial-gradient(120% 70% at 18% 0%, color-mix(in oklab, var(--color-foreground) 7%, transparent), transparent 62%), linear-gradient(to bottom, transparent 55%, color-mix(in oklab, var(--color-foreground) 5%, transparent))" }} />
+      {!plain && <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{ background: "radial-gradient(120% 70% at 18% 0%, color-mix(in oklab, var(--color-foreground) 7%, transparent), transparent 62%), linear-gradient(to bottom, transparent 55%, color-mix(in oklab, var(--color-foreground) 5%, transparent))" }} />}
       {(eyebrow || heading) && (
         <header className="relative z-10 flex flex-col items-center gap-2 px-6 pt-8 text-center">
           {eyebrow && <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-muted-foreground">{eyebrow}</p>}

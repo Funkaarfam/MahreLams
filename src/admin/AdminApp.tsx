@@ -1,19 +1,23 @@
 import * as React from "react"
-import { ShoppingCart, Percent, Volume2, VolumeX, LogOut, Store } from "lucide-react"
+import { BarChart3, Droplet, ExternalLink, LayoutDashboard, LogOut, Moon, Percent, Shirt, ShoppingCart, Store, Sun, UserCog, Volume2, VolumeX, type LucideIcon } from "lucide-react"
 import { supabase, configured } from "../lib/supabase"
 import { useRoute, navigate } from "../lib/router"
 import { chime, setSound, soundOn, unlockAudio } from "../lib/sound"
-import CorbelDashboard, { CorbelStyles, type CorbelPalette, type CorbelTheme, type View } from "@/components/ui/corbel-sales-dashboard"
-import { useCorbelData } from "./corbel-data"
-import { LiveProvider } from "./live"
-import { Btn, Field, inp, money } from "./ui"
+import { CorbelStyles } from "@/components/ui/corbel-sales-dashboard"
+import { cn } from "@/lib/utils"
+import { LiveProvider, useLive, useOrdersChanged } from "./live"
+import { ProfileProvider, useProfile } from "./profile"
+import { Avatar, Btn, Field, inp, money } from "./ui"
 import Overview from "./pages/Overview"
 import Analytics from "./pages/Analytics"
 import Orders from "./pages/Orders"
 import OrderDetail from "./pages/OrderDetail"
 import Products from "./pages/Products"
 import ProductEdit from "./pages/ProductEdit"
+import Perfumes from "./pages/Perfumes"
+import PerfumeEdit from "./pages/PerfumeEdit"
 import Discounts from "./pages/Discounts"
+import ProfilePage from "./pages/Profile"
 
 function useAuth() {
   const [s, setS] = React.useState<{ loading: boolean; session: any; isAdmin: boolean; email?: string }>({ loading: true, session: null, isAdmin: false })
@@ -82,18 +86,18 @@ function Login({ denied, onOut }: { denied?: boolean; onOut: () => void }) {
   )
 }
 
-/** Which dashboard page each admin address opens, and back. */
-const VIEW_OF: Record<string, View> = { home: "dashboard", orders: "orders", products: "products", analytics: "analytics", discounts: "automations" }
-const PATH_OF: Partial<Record<View, string>> = { dashboard: "/admin/", orders: "/admin/orders", products: "/admin/products", analytics: "/admin/analytics", automations: "/admin/discounts" }
+type NavItem = { id: string; label: string; icon: LucideIcon; to: string; badge?: number }
 
-function Layout({ page, id, email }: { page: string; id?: string; email?: string }) {
+function Layout({ page, id }: { page: string; id?: string }) {
+  const pr = useProfile()
+  const live = useLive()
   const [sound, setS] = React.useState(soundOn())
   const [toast, setToast] = React.useState<{ text: string; href: string } | null>(null)
-  const [settings, setSettings] = React.useState(false)
-  const [theme, setTheme] = React.useState<CorbelTheme>(() => (store("ml-admin-theme", "light") === "dark" ? "dark" : "light"))
-  const [palette, setPalette] = React.useState<CorbelPalette>(() => {
+  const [open, setOpen] = React.useState(0)
+  const [theme, setTheme] = React.useState<"light" | "dark">(() => (store("ml-admin-theme", "light") === "dark" ? "dark" : "light"))
+  const [palette, setPalette] = React.useState<string>(() => {
     const p = store("ml-admin-palette", "mono")
-    return (["mono", "pastel", "ocean", "sage"] as const).find((x) => x === p) ?? "mono"
+    return ["mono", "pastel", "ocean", "sage"].find((x) => x === p) ?? "mono"
   })
 
   // unlock audio on the first click anywhere (browser rule)
@@ -102,6 +106,14 @@ function Layout({ page, id, email }: { page: string; id?: string; email?: string
     window.addEventListener("pointerdown", u, { once: true })
     return () => window.removeEventListener("pointerdown", u)
   }, [])
+
+  // how many orders still need a first look (the badge on Orders)
+  const countOpen = React.useCallback(async () => {
+    const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending")
+    setOpen(count ?? 0)
+  }, [])
+  React.useEffect(() => { countOpen() }, [countOpen, page])
+  useOrdersChanged(countOpen)
 
   // new-order alerts: sound + toast + desktop notification, on every admin page
   React.useEffect(() => {
@@ -129,61 +141,117 @@ function Layout({ page, id, email }: { page: string; id?: string; email?: string
       if ("Notification" in window && Notification.permission === "default") Notification.requestPermission()
     }
   }
+  const onTheme = (t: "light" | "dark") => { setTheme(t); save("ml-admin-theme", t) }
+  const onPalette = (p: string) => { setPalette(p); save("ml-admin-palette", p) }
 
-  const openOrder = React.useCallback((o: { key?: string }) => { if (o.key) navigate(`/admin/orders/${o.key}`) }, [])
-  const { data, err } = useCorbelData(openOrder, email)
-  const name = (email ?? "Admin").split("@")[0].replace(/[._-]+/g, " ")
-  const ownerName = name.replace(/\b\w/g, (c) => c.toUpperCase())
-  const withTeam = data && { ...data, team: [{ initials: ownerName.slice(0, 2).toUpperCase(), name: ownerName, hue: 206 }], dockExtras: (
-    <>
-      <span className="mx-2.5 my-1 h-px w-auto bg-white/15 max-lg:hidden" aria-hidden="true" />
-      <a href="#/" className="cb-dock-btn max-lg:hidden" aria-label="View store" title="View store"><Store size={18} aria-hidden="true" /></a>
-      <button type="button" onClick={toggleSound} aria-pressed={sound} className="cb-dock-btn max-lg:hidden" aria-label={sound ? "New-order sound is on" : "New-order sound is off"} title={sound ? "New-order sound is ON" : "New-order sound is OFF"}>
-        {sound ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
-      </button>
-      <button type="button" onClick={() => supabase.auth.signOut()} className="cb-dock-btn" aria-label="Sign out" title="Sign out"><LogOut size={18} aria-hidden="true" /></button>
-    </>
-  ) }
+  const groups: { title: string; items: NavItem[] }[] = [
+    { title: "Store", items: [
+      { id: "home", label: "Overview", icon: LayoutDashboard, to: "/admin/" },
+      { id: "orders", label: "Orders", icon: ShoppingCart, to: "/admin/orders", badge: open },
+    ] },
+    { title: "Catalog", items: [
+      { id: "products", label: "Clothing", icon: Shirt, to: "/admin/products" },
+      { id: "perfumes", label: "Perfumes", icon: Droplet, to: "/admin/perfumes" },
+      { id: "discounts", label: "Discounts", icon: Percent, to: "/admin/discounts" },
+    ] },
+    { title: "Insights", items: [{ id: "analytics", label: "Analytics", icon: BarChart3, to: "/admin/analytics" }] },
+  ]
+  const all = groups.flatMap((g) => g.items)
 
-  const view: View = settings ? "settings" : VIEW_OF[page] ?? "dashboard"
-  const onView = (v: View) => {
-    if (v === "settings") { setSettings(true); return }
-    setSettings(false)
-    const to = PATH_OF[v]
-    if (to) navigate(to)
-  }
+  const body =
+    page === "orders" ? (id ? <OrderDetail key={id} id={id} /> : <Orders />)
+    : page === "products" ? (id ? <ProductEdit key={id} id={id} /> : <Products />)
+    : page === "perfumes" ? (id ? <PerfumeEdit key={id} id={id} /> : <Perfumes />)
+    : page === "discounts" ? <Discounts />
+    : page === "analytics" ? <Analytics />
+    : page === "profile" ? <ProfilePage prefs={{ theme, onTheme, palette, onPalette, sound, onSound: toggleSound }} />
+    : <Overview />
 
-  const pages = {
-    ...(id && page === "orders" ? { orders: <OrderDetail key={id} id={id} /> } : {}),
-    products: id && page === "products" ? <ProductEdit key={id} id={id} /> : <Products />,
-    analytics: <Analytics />,
-    automations: <Discounts />,
-  }
+  const Brand = (
+    <a href="#/admin/" className="flex min-w-0 items-center gap-2.5" aria-label={`${pr.storeName} dashboard`}>
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Store size={18} /></span>
+      <span className="grid min-w-0 leading-[1.2]"><b className="truncate text-[16px] font-bold tracking-[-0.02em]">{pr.storeName}</b><small className="text-[12px] text-[var(--cb-muted)]">Dashboard</small></span>
+    </a>
+  )
+  const onProfile = page === "profile"
 
   return (
-    <div className="fixed inset-0 z-[200] overflow-auto">
-      {err && <p className="fixed left-1/2 top-3 z-[500] w-[min(560px,92vw)] -translate-x-1/2 rounded-2xl bg-[#fed3d1] p-3 text-[13px] text-[#8e1f0b] shadow-lg">{err} — run <code>supabase/corbel.sql</code> once in the Supabase SQL editor, and make sure you are in the <code>admins</code> table.</p>}
-      {withTeam ? (
-        <CorbelDashboard
-          data={withTeam}
-          storeName="Mehre Lams"
-          ownerName={ownerName}
-          palette={palette}
-          theme={theme}
-          view={view}
-          onViewChange={onView}
-          onThemeChange={(t) => { setTheme(t); save("ml-admin-theme", t) }}
-          onPaletteChange={(p) => { setPalette(p); save("ml-admin-palette", p) }}
-          tabs={["dashboard", "orders", "products", "analytics", "automations"]}
-          labels={{ automations: "Discounts" }}
-          icons={{ automations: Percent }}
-          pages={pages}
-        />
-      ) : (
-        <Shell>{err ? <p className="max-w-md text-center text-[13px] text-[#8e1f0b]">{err}</p> : <p className="text-[13px] text-[var(--cb-muted)]">Loading…</p>}</Shell>
-      )}
+    <div className="cb fixed inset-0 z-[200] overflow-hidden" data-theme={theme} data-palette={palette}>
+      <CorbelStyles />
+      <div className="cb-mesh pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true"><i /><i /><i /></div>
+      <div className="flex h-full">
+        {/* sidebar: every page by name */}
+        <aside className="hidden w-[244px] shrink-0 flex-col gap-5 p-4 lg:flex" aria-label="Dashboard menu">
+          <div className="px-1 pt-1">{Brand}</div>
+          <nav className="flex-1 space-y-5 overflow-y-auto" aria-label="Pages">
+            {groups.map((g) => (
+              <div key={g.title}>
+                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--cb-faint)]">{g.title}</p>
+                <ul className="space-y-0.5">{g.items.map((it) => {
+                  const on = page === it.id
+                  return (
+                    <li key={it.id}>
+                      <a href={`#${it.to}`} aria-current={on ? "page" : undefined}
+                        className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors", on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]")}>
+                        <it.icon size={18} aria-hidden="true" />{it.label}
+                        {!!it.badge && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-[var(--cb-coral)] px-1.5 text-[11px] font-bold text-[#14202a]">{it.badge}</span>}
+                      </a>
+                    </li>
+                  )
+                })}</ul>
+              </div>
+            ))}
+          </nav>
+          <div className="space-y-1">
+            <a href="#/admin/profile" aria-current={onProfile ? "page" : undefined}
+              className={cn("cb-pane flex items-center gap-3 rounded-2xl p-2.5 transition", onProfile && "ring-2 ring-[var(--cb-text)]")}>
+              <Avatar name={pr.name} src={pr.profile.avatar_url} size={40} />
+              <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[13.5px]">{pr.name}</b><small className="block truncate text-[12px] text-[var(--cb-muted)]">{pr.profile.role_title || "Edit profile"}</small></span>
+              <UserCog size={16} className="text-[var(--cb-faint)]" aria-hidden="true" />
+            </a>
+            <div className="flex gap-1 px-1">
+              <a href="#/" className="flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-semibold text-[var(--cb-muted)] hover:bg-[var(--cb-well)]"><ExternalLink size={14} />View store</a>
+              <button type="button" onClick={() => supabase.auth.signOut()} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-semibold text-[var(--cb-muted)] hover:bg-[var(--cb-well)]"><LogOut size={14} />Sign out</button>
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* top bar */}
+          <header className="flex items-center justify-between gap-3 px-4 pb-2 pt-3 sm:px-6 lg:px-8 lg:pb-3 lg:pt-5">
+            <div className="lg:hidden">{Brand}</div>
+            <div className="hidden lg:block" />
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--cb-glass-2)] px-3 text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--cb-line)]" title="People on your store right now">
+                <span className="h-2 w-2 rounded-full bg-[#29845a]" />{live.length}<span className="font-medium text-[var(--cb-muted)] max-sm:hidden">online</span>
+              </span>
+              <button type="button" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? "New-order sound is on" : "New-order sound is off"} title={sound ? "New-order sound: on" : "New-order sound: off"} className="grid h-9 w-9 place-items-center rounded-full bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)] hover:bg-[var(--cb-glass-3)]">
+                {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
+              </button>
+              <button type="button" onClick={() => onTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} title="Light / dark" className="grid h-9 w-9 place-items-center rounded-full bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)] hover:bg-[var(--cb-glass-3)]">
+                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              </button>
+              <a href="#/admin/profile" aria-label="Your profile" title="Your profile" className="rounded-full lg:hidden"><Avatar name={pr.name} src={pr.profile.avatar_url} size={36} /></a>
+            </div>
+          </header>
+
+          {/* phones and tablets: the same pages as a scrolling row */}
+          <nav className="cb-scroll flex gap-1.5 overflow-x-auto px-4 pb-2 sm:px-6 lg:hidden" aria-label="Pages">
+            {all.map((it) => (
+              <a key={it.id} href={`#${it.to}`} aria-current={page === it.id ? "page" : undefined}
+                className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold", page === it.id ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "bg-[var(--cb-glass-2)] text-[var(--cb-muted)]")}>
+                <it.icon size={15} aria-hidden="true" />{it.label}{!!it.badge && <span className="rounded-full bg-[var(--cb-coral)] px-1.5 text-[11px] font-bold text-[#14202a]">{it.badge}</span>}
+              </a>
+            ))}
+          </nav>
+
+          <main className="cb-scroll min-w-0 flex-1 overflow-y-auto px-4 pb-16 pt-2 sm:px-6 lg:px-8">
+            {body}
+          </main>
+        </div>
+      </div>
       {toast && (
-        <a href={toast.href} onClick={() => setToast(null)} className="fixed bottom-24 right-5 z-[400] flex max-w-sm items-center gap-3 rounded-full bg-[#14202a] py-2.5 pl-2.5 pr-5 text-[13.5px] font-semibold text-white shadow-2xl lg:bottom-5">
+        <a href={toast.href} onClick={() => setToast(null)} className="fixed bottom-5 right-5 z-[400] flex max-w-sm items-center gap-3 rounded-full bg-[#14202a] py-2.5 pl-2.5 pr-5 text-[13.5px] font-semibold text-white shadow-2xl">
           <span className="grid h-8 w-8 place-items-center rounded-full bg-[#a7e1ca] text-[#14202a]"><ShoppingCart size={15} /></span>{toast.text}
         </a>
       )}
@@ -198,5 +266,11 @@ export default function AdminApp() {
   if (auth.loading) return <Shell><p className="text-[13px] text-[var(--cb-muted)]">Loading…</p></Shell>
   if (!auth.session || !auth.isAdmin) return <Login denied={!!auth.session && !auth.isAdmin} onOut={() => supabase.auth.signOut()} />
   const r = route.name === "admin" ? route : { page: "home", id: undefined }
-  return <LiveProvider><Layout page={r.page} id={r.id} email={auth.email} /></LiveProvider>
+  return (
+    <LiveProvider>
+      <ProfileProvider userId={auth.session.user.id} email={auth.email}>
+        <Layout page={r.page} id={r.id} />
+      </ProfileProvider>
+    </LiveProvider>
+  )
 }

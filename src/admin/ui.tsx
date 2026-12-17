@@ -55,20 +55,32 @@ export const PAYMENT_STATUSES = ["pending", "paid", "refunded"] as const
 export const statusTone = (s: string) => ({ pending: "amber", confirmed: "blue", shipped: "purple", delivered: "green", cancelled: "red", paid: "green", refunded: "gray" } as Record<string, string>)[s] || "gray"
 
 export function Page({ title, back, actions, children, wide }: { title: React.ReactNode; back?: string; actions?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
-  // The dashboard already shows each page's title; detail pages (with a back link) keep theirs.
   return (
     <div className={cn("mx-auto w-full pb-6", wide ? "max-w-[1100px]" : "max-w-none")}>
-      {(back || actions) && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            {back && <a href={back} aria-label="Back" className="grid h-8 w-8 place-items-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-muted)] hover:bg-[var(--cb-well)]">←</a>}
-            {back && <h1 className="text-[20px] font-semibold text-[var(--cb-text)]">{title}</h1>}
-          </div>
-          <div className="flex items-center gap-2">{actions}</div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {back && <a href={back} aria-label="Back" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-muted)] hover:bg-[var(--cb-well)]">←</a>}
+          <h1 className="truncate text-[22px] font-bold tracking-[-0.02em] text-[var(--cb-text)]">{title}</h1>
         </div>
-      )}
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
       {children}
     </div>
+  )
+}
+
+/** A round profile photo, or the person's initials when there is none (or it cannot load). */
+export function Avatar({ name, src, size = 36, className }: { name: string; src?: string | null; size?: number; className?: string }) {
+  const [bad, setBad] = React.useState(false)
+  React.useEffect(() => setBad(false), [src])
+  const initials = (name.match(/\b\w/g) ?? ["?"]).slice(0, 2).join("").toUpperCase()
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360
+  const photo = !!src && !bad
+  return (
+    <span className={cn("relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-bold text-white", className)}
+      style={{ width: size, height: size, fontSize: size * 0.38, background: photo ? undefined : `hsl(${h} 38% 38%)` }}>
+      {photo ? <img src={src!} alt="" onError={() => setBad(true)} className="h-full w-full object-cover" /> : initials}
+    </span>
   )
 }
 

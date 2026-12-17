@@ -22,7 +22,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const key = [p.id, size, color].join("|")
     setLines((ls) => ls.some((l) => l.key === key)
       ? ls.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l))
-      : [...ls, { key, id: p.id, name: p.name, image: p.images[0] ?? "", size, color, qty, price: p.salePrice ?? p.price }])
+      : [...ls, { key, id: p.id, name: p.name, image: p.images[0] ?? "", size, color, qty, price: p.sizePrices[size] ?? p.salePrice ?? p.price }])
     notify("Added to your bag.")
   }
   const setQty = (key: string, qty: number) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, qty: Math.max(1, qty) } : l)))

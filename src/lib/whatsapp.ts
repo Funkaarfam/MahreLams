@@ -14,7 +14,7 @@ export function validate(c: Customer) {
 export type OrderExtra = { number?: number; discount?: number; code?: string | null; total?: number }
 export function buildMessage(lines: CartLine[], c: Customer, extra: OrderExtra = {}) {
   const items = lines.map((l, i) =>
-    `*Product ${i + 1}:*\nName: ${l.name}\nSize: ${l.size}\nColor: ${l.color}\nQuantity: ${l.qty}\nPrice: ${pkr(l.price)}${l.qty > 1 ? " each" : ""}\nItem Total: ${pkr(l.price * l.qty)}`).join("\n\n")
+    `*Product ${i + 1}:*\nName: ${l.name}\n${l.size ? `Size: ${l.size}\n` : ""}${l.color ? `Color: ${l.color}\n` : ""}Quantity: ${l.qty}\nPrice: ${pkr(l.price)}${l.qty > 1 ? " each" : ""}\nItem Total: ${pkr(l.price * l.qty)}`).join("\n\n")
   const sub = lines.reduce((a, l) => a + l.price * l.qty, 0)
   return [`*NEW ORDER${extra.number ? " #" + extra.number : ""} — ${CONFIG.BRAND}*`, LINE, "*ORDER DETAILS*", items, LINE, "*ORDER SUMMARY*", `Subtotal: ${pkr(sub)}`,
     ...(extra.discount ? [`Discount${extra.code ? " (" + extra.code + ")" : ""}: -${pkr(extra.discount)}`] : []),

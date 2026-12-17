@@ -1,13 +1,14 @@
 import * as React from "react"
 import { ImagePlus, Star, Trash2, X } from "lucide-react"
 import { supabase } from "../../lib/supabase"
+import { RACKS } from "../../lib/racks"
 import { navigate } from "../../lib/router"
 import { Btn, Card, Field, Page, Switch, inp } from "../ui"
 
 const BUCKET = "product-images"
 const blank = { name: "", description: "", category: "", collection: "", price: "", sale_price: "", images: [] as string[], sizes: [] as string[], colors: [] as string[], stock: true, badge: "", status: "active" }
 
-function Chips({ values, onChange, placeholder, quick }: { values: string[]; onChange: (v: string[]) => void; placeholder: string; quick?: string[] }) {
+export function Chips({ values, onChange, placeholder, quick }: { values: string[]; onChange: (v: string[]) => void; placeholder: string; quick?: string[] }) {
   const [t, setT] = React.useState("")
   const add = (v: string) => { v = v.trim(); if (v && !values.some((x) => x.toLowerCase() === v.toLowerCase())) onChange([...values, v]); setT("") }
   return (
@@ -33,7 +34,7 @@ export default function ProductEdit({ id }: { id: string }) {
   const set = (p: Record<string, any>) => setF((x: any) => ({ ...x, ...p }))
 
   React.useEffect(() => {
-    supabase.from("products").select("category").then(({ data }) => setCats(Array.from(new Set((data ?? []).map((r: any) => r.category).filter(Boolean)))))
+    supabase.from("products").select("category").neq("kind", "perfume").then(({ data }) => setCats(Array.from(new Set((data ?? []).map((r: any) => r.category).filter(Boolean)))))
     if (isNew) return
     supabase.from("products").select("*").eq("id", id).maybeSingle().then(({ data }) => {
       if (data) setF({ ...data, price: String(data.price), sale_price: data.sale_price ?? "", badge: data.badge ?? "" })
@@ -67,7 +68,7 @@ export default function ProductEdit({ id }: { id: string }) {
     const sale = f.sale_price === "" ? null : Number(f.sale_price)
     if (sale != null && (!Number.isFinite(sale) || sale < 0 || sale >= price)) return setMsg("Sale price must be lower than the price.")
     setBusy(true)
-    const row = { name: f.name.trim(), description: f.description, category: f.category.trim() || "General", collection: f.collection.trim(), price, sale_price: sale, images: f.images, sizes: f.sizes, colors: f.colors, stock: f.stock, badge: f.badge.trim() || null, status: f.status }
+    const row = { name: f.name.trim(), description: f.description, category: f.category.trim() || "General", collection: f.collection.trim(), price, sale_price: sale, images: f.images, sizes: f.sizes, colors: f.colors, stock: f.stock, badge: f.badge.trim() || null, status: f.status, ...("rack" in f ? { rack: f.rack || null } : {}) }
     if (isNew) {
       const { data, error } = await supabase.from("products").insert(row).select("id").single()
       setBusy(false)
@@ -138,7 +139,17 @@ export default function ProductEdit({ id }: { id: string }) {
           </Card>
           <Card title="Organization">
             <div className="mt-3 space-y-3">
-              <Field label="Category"><input className={inp} list="cats" value={f.category} onChange={(e) => set({ category: e.target.value })} placeholder="Tees" /><datalist id="cats">{cats.map((c) => <option key={c} value={c} />)}</datalist></Field>
+              <Field label="Rack" hint="Which home page rack this product hangs on.">
+                <select className={inp} value={f.rack ?? ""} onChange={(e) => set({ rack: e.target.value })}>
+                  <option value="">Automatic (from category)</option>
+                  {RACKS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+                  <option value="none">Not on a rack</option>
+                </select>
+              </Field>
+              <Field label="Category">
+                <input className={inp} list="cats" value={f.category} onChange={(e) => set({ category: e.target.value })} placeholder="Tees" />
+                <datalist id="cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
+              </Field>
               <Field label="Collection"><input className={inp} value={f.collection} onChange={(e) => set({ collection: e.target.value })} placeholder="Winter 2026" /></Field>
               <Field label="Badge" hint="Small label on the product card."><input className={inp} list="badges" value={f.badge} onChange={(e) => set({ badge: e.target.value })} placeholder="NEW" /><datalist id="badges">{["NEW", "BESTSELLER", "SALE", "LIMITED"].map((b) => <option key={b} value={b} />)}</datalist></Field>
             </div>

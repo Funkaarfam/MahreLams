@@ -1,14 +1,18 @@
+import * as React from "react"
 import { motion } from "framer-motion"
-import { MessageCircle, Instagram, Gem, Shirt, Sparkles } from "lucide-react"
-import { IMGS } from "../data/products"
+import { MessageCircle, Instagram } from "lucide-react"
+import { IMGS, type Product } from "../data/products"
 import { CONFIG, pkr } from "../config"
 import { useCart } from "../lib/cart"
 import { waLink } from "../lib/whatsapp"
 import { navigate } from "../lib/router"
-import { useProducts } from "../lib/store"
+import { useProducts, usePerfumes } from "../lib/store"
+import { RACKS, rackOf, type RackId } from "../lib/racks"
+import { toBottle } from "../lib/perfumes"
 import { swatch } from "./ProductTile"
 import ClothingRailHero, { type RailGarment, type GarmentKind } from "@/components/ui/product-rail-gallery"
 import PushpinTearFooter from "@/components/ui/pushpin-tear-footer"
+import { ProductShelf } from "@/components/ui/product-shelf"
 
 const kindOf = (category: string): GarmentKind => {
   const c = category.toLowerCase()
@@ -20,37 +24,45 @@ const kindOf = (category: string): GarmentKind => {
   return "tee"
 }
 
-/** New arrivals: a clothing rail you can brush, slide and lift. Shows the newest pieces from Supabase. */
-export function Featured() {
+const toRailGarment = (p: Product): RailGarment => ({
+  id: p.id,
+  name: p.name,
+  kind: kindOf(p.category),
+  color: swatch(p.colors[0] ?? ""),
+  image: p.images[0],
+  backImage: p.images[1],
+  tag: pkr(p.salePrice ?? p.price),
+  description: p.description || undefined,
+  details: [p.category, p.sizes.length ? `Sizes ${p.sizes.join(", ")}` : "", p.colors.length ? p.colors.join(" / ") : "", p.stock ? "In stock" : "Sold out"].filter(Boolean),
+})
+
+const RACK_TEXT: Record<RackId, string> = {
+  hoodie: "Hoodies for slow days and late nights.",
+  jacket: "Jackets, made to be worn your way.",
+  shirt: "Shirts that dress up or down.",
+}
+
+/** One clothing rail each for hoodies, jackets and shirts. Products are assigned to a rack in the admin. */
+export function Racks() {
   const { products, loading } = useProducts()
-  const items: RailGarment[] = products.slice(0, 10).map((p) => ({
-    id: p.id,
-    name: p.name,
-    kind: kindOf(p.category),
-    color: swatch(p.colors[0] ?? ""),
-    image: p.images[0],
-    backImage: p.images[1],
-    tag: pkr(p.salePrice ?? p.price),
-    description: p.description || undefined,
-    details: [p.category, p.sizes.length ? `Sizes ${p.sizes.join(", ")}` : "", p.colors.length ? p.colors.join(" / ") : "", p.stock ? "In stock" : "Sold out"].filter(Boolean),
-  }))
-  return (
+  if (loading) return null
+  if (products.length === 0) return (
     <section className="mx-auto w-full max-w-7xl px-3 py-14 md:px-5 md:py-20">
-      {!loading && products.length === 0 ? (
-        <>
-          <div><h2 className="text-3xl font-semibold tracking-tight md:text-5xl">New arrivals</h2><p className="mt-3 text-neutral-600">Discover pieces made for your everyday style.</p></div>
-          <div className="glass mt-8 rounded-[2rem] px-6 py-16 text-center"><p className="text-xl font-semibold tracking-tight">New pieces are on the way.</p><p className="mt-2 text-neutral-600">Follow us on Instagram to be the first to know.</p></div>
-        </>
-      ) : items.length > 0 ? (
-        <ClothingRailHero
-          items={items}
-          eyebrow="New arrivals"
-          heading="Discover pieces made for your everyday style."
-          caption="Brush along the rail, slide a hanger, lift a piece to see the back."
-          autoplay
-          action={<button type="button" onClick={() => navigate("/shop")} className="btn btn-dark">View all products</button>}
-        />
-      ) : null}
+      <div className="glass rounded-[2rem] px-6 py-16 text-center"><p className="text-xl font-semibold tracking-tight">New pieces are on the way.</p><p className="mt-2 text-neutral-600">Follow us on Instagram to be the first to know.</p></div>
+    </section>
+  )
+  const racks = RACKS.map((rack) => ({ ...rack, items: products.filter((p) => rackOf(p.rack, p.category) === rack.id).slice(0, 10).map((p) => ({ ...toRailGarment(p), kind: rack.id })) })).filter((rack) => rack.items.length > 0)
+  if (racks.length === 0) return null
+  return (
+    <section className="mx-auto w-full max-w-7xl px-3 py-10 md:px-5 md:py-14">
+      <div className="glass overflow-hidden rounded-[2rem] pb-10 md:rounded-[2.5rem]">
+        {racks.map((rack) => (
+          <div key={rack.id} id={`${rack.id}-rack`}>
+            <ClothingRailHero plain className="!bg-transparent" items={rack.items} eyebrow={`The ${rack.id} rack`} heading={RACK_TEXT[rack.id]} caption="" />
+          </div>
+        ))}
+        <div className="flex justify-center pt-4"><button type="button" onClick={() => navigate("/shop")} className="btn btn-dark">View all products</button></div>
+      </div>
     </section>
   )
 }
@@ -73,14 +85,25 @@ export function About() {
   )
 }
 
+/** The perfume bar. Every bottle is a perfume added in the dashboard; Add to Bag goes to the real cart. */
 export function Features() {
-  const f = [[Gem, "Premium materials", "Comfort, quality, and details that matter."], [Shirt, "Everyday style", "Designed to fit effortlessly into your everyday life."], [Sparkles, "Modern design", "Minimal pieces. Maximum expression."], [MessageCircle, "Easy ordering", "Shop online and order directly through WhatsApp."]] as const
+  const { products, loading } = usePerfumes()
+  const { add } = useCart()
+  const bottles = React.useMemo(() => products.map(toBottle), [products])
+  if (loading || bottles.length === 0) return null
   return (
-    <section className={`${wrap} grid gap-3 py-10 sm:grid-cols-2 md:gap-4 md:py-14 lg:grid-cols-4`}>{f.map(([I, t, d]) => (
-      <motion.div {...reveal} key={t} className="glass rounded-[1.75rem] p-7">
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-[#111] text-white"><I size={20} strokeWidth={1.5} /></span>
-        <h3 className="mt-6 font-semibold tracking-tight">{t}</h3><p className="mt-2 text-sm leading-relaxed text-neutral-600">{d}</p>
-      </motion.div>))}</section>
+    <section id="perfume-bar" aria-label="Perfume bar">
+      <ProductShelf
+        products={bottles}
+        eyebrow="The perfume bar"
+        heading="Find your signature scent."
+        format={pkr}
+        onAdd={(b, size, qty) => {
+          const p = products.find((x) => x.id === b.id)
+          if (p) add(p, size.label, "", qty)
+        }}
+      />
+    </section>
   )
 }
 

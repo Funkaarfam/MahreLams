@@ -2,8 +2,7 @@ import * as React from "react"
 import { Home, Shirt, Search, ShoppingBag, MessageCircle } from "lucide-react"
 import { Hero } from "./components/Hero"
 import { CartProvider, useCart } from "./lib/cart"
-import { Featured, About, Features, Contact, Footer, Toast } from "./components/Sections"
-import { TestimonialsSection } from "@/components/ui/testimonials-6"
+import { Racks, About, Features, Contact, Footer, Toast } from "./components/Sections"
 import { ShopPage } from "./components/ShopPage"
 import { ProductPage } from "./components/ProductPage"
 import { AnnouncementBar } from "./components/AnnouncementBar"
@@ -47,10 +46,9 @@ function Pages() {
   return (
     <>
       <Hero />
-      <Featured />
+      <Racks />
       <About />
       <Features />
-      <TestimonialsSection />
       <Contact />
       <Footer />
     </>
