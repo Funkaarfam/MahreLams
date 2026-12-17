@@ -15,6 +15,11 @@ Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, pre
 It is safe to run again. It creates everything below, turns on security, enables Realtime for orders,
 and creates the public `product-images` storage bucket.
 
+### 2b. Turn on perfumes and profiles (one more query)
+Still in **SQL Editor → New query**, paste the whole of `supabase/perfumes.sql` and press **Run** (safe to run again).
+It adds: perfumes (stored with your products, so cart, checkout, orders and stock all work for them), a price per size,
+the admin **profile** table, and a public `avatars` bucket for profile photos. Run it *after* `schema.sql`.
+
 ## 3. Create your admin login
 1. **Authentication → Users → Add user** → enter your email + a strong password (tick *Auto confirm*).
 2. In the **SQL Editor** run (use your email):
@@ -35,13 +40,17 @@ Store: `http://localhost:5173/#/`  ·  Dashboard: `http://localhost:5173/#/admin
 When you deploy (Vercel/Netlify), add the same two `VITE_...` variables in the host's settings.
 
 ## 5. Using the dashboard
+The menu on the left names every page. Your name and photo are at the bottom of it; click them to open your profile.
+
 | Page | What it does |
 |---|---|
-| Home | Sales, orders, visitors, average order, live count; sales/orders/visitor charts; recent orders; top products |
+| Overview | Sales, orders, visitors, average order, live count; sales and orders charts; recent orders; top products |
 | Orders | Every order with status tabs + search. Click one for the full order page (items, totals, customer, **IP, country, device, browser, OS, where they came from**), change order/payment status, internal note, call/WhatsApp, print, delete |
-| Products | Add / edit / delete products, upload photos (first = cover), sizes, colors, price + sale price, stock, draft/active, category, collection, badge |
+| Clothing | Add / edit / delete clothing, upload photos (first = cover), sizes, colors, price + sale price, stock, draft/active, category, collection, badge |
+| **Perfumes** | **Everything on the website's perfume bar.** Add a perfume, pick its bottle shape and colours (or upload a photo), set sizes with their own prices, scent notes, stock and status. Use the arrows to reorder the shelf. A live preview shows exactly how it looks on the shelf. Saved perfumes appear on the website straight away; Add to Bag uses the real cart and the order lands in Orders |
 | Discounts | Create percent or fixed codes with minimum spend, usage limit, expiry, on/off. Customers enter them at checkout |
 | Analytics | Live visitors (country, page, device), visitors + page views per day, countries, devices, top pages |
+| **Profile** | Your photo (drag and zoom to crop), name, role, phone, bio, store name, email, password, theme and colour, new-order sound |
 
 **Order sound:** the speaker button in the top bar turns the new-order chime on/off. It plays on every admin page.
 Browsers only allow sound after you have clicked once on the page, so click anywhere after opening the dashboard.
@@ -78,8 +87,6 @@ Visitors can only do three things, through functions:
 - If a product is deleted, old orders keep its name, price and photo.
 - Day totals use Pakistan time (Asia/Karachi). Change `tz` in `admin_dashboard` if you need another zone.
 
-## Admin dashboard numbers (one extra step)
-
-The admin dashboard (revenue, visits, conversion, heatmap) reads its totals from one function.
-In Supabase open **SQL Editor**, paste the contents of `supabase/corbel.sql` and press **Run**. It is safe to run again.
-Until you do, the dashboard shows a red note at the top and the totals stay empty. Orders, products and discounts work either way.
+## Notes on the dashboard rebuild
+The dashboard no longer needs `supabase/corbel.sql`; the Overview numbers come from `admin_dashboard` in `schema.sql`.
+You can leave `corbel.sql` alone. If you ran `perfumes.sql` before adding your first perfume, nothing else is needed.
